@@ -1,44 +1,72 @@
+import java.io.File
+import java.io.InputStream
+import java.io.OutputStream
 import java.net.URL
 import java.security.MessageDigest
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
 }
 
-val yuNetModelFile = layout.projectDirectory.file("src/main/assets/yunet/face_detection_yunet_2023mar.onnx").asFile
-val yuNetModelUrl = "https://huggingface.co/opencv/opencv_zoo/resolve/d4938dfc9d4ec5d098bfa33e98b3f3345a236586/models/face_detection_yunet/face_detection_yunet_2023mar.onnx"
-val yuNetModelSha256 = "8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4"
+val yuNetModelFile = layout.projectDirectory
+    .file("src/main/assets/yunet/face_detection_yunet_2023mar.onnx").asFile
+
+val yuNetModelUrl =
+    "https://huggingface.co/opencv/opencv_zoo/resolve/d4938dfc9d4ec5d098bfa33e98b3f3345a236586/models/face_detection_yunet/face_detection_yunet_2023mar.onnx"
+
+val yuNetModelSha256 =
+    "8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4"
 
 val prepareYuNetModel by tasks.registering {
-    // Always execute the inexpensive local checksum check; a modified local asset
-    // must never be trusted just because Gradle marked the task up-to-date.
     inputs.property("yuNetModelUrl", yuNetModelUrl)
     inputs.property("yuNetModelSha256", yuNetModelSha256)
-    doLast {
-        fun sha256(file: java.io.File): String = MessageDigest.getInstance("SHA-256")
-            .digest(file.readBytes()).joinToString("") { byte -> "%02x".format(byte) }
 
-        if (yuNetModelFile.exists() && sha256(yuNetModelFile) == yuNetModelSha256) return@doLast
+    doLast {
+        fun sha256(file: File): String =
+            MessageDigest.getInstance("SHA-256")
+                .digest(file.readBytes())
+                .joinToString("") { byte -> "%02x".format(byte) }
+
+        if (yuNetModelFile.exists() &&
+            sha256(yuNetModelFile) == yuNetModelSha256
+        ) return@doLast
+
         yuNetModelFile.parentFile.mkdirs()
-        val temporary = java.io.File(yuNetModelFile.parentFile, yuNetModelFile.name + ".download")
+
+        val temporary = File(
+            yuNetModelFile.parentFile,
+            yuNetModelFile.name + ".download"
+        )
+
         temporary.delete()
+
         URL(yuNetModelUrl).openConnection().apply {
             connectTimeout = 20000
             readTimeout = 30000
-            getInputStream().use { input -> temporary.outputStream().use { output -> input.copyTo(output) } }
+        }.getInputStream().use { input: InputStream ->
+            temporary.outputStream().use { output: OutputStream ->
+                input.copyTo(output)
+            }
         }
+
         val actualSha = sha256(temporary)
+
         if (actualSha != yuNetModelSha256) {
             temporary.delete()
-            throw GradleException("YuNet model SHA-256 mismatch: $actualSha")
+            throw GradleException("YuNet SHA-256 mismatch: $actualSha")
         }
+
         if (yuNetModelFile.exists()) yuNetModelFile.delete()
-        check(temporary.renameTo(yuNetModelFile)) { "Could not install the verified YuNet model" }
+
+        check(temporary.renameTo(yuNetModelFile)) {
+            "Could not install verified YuNet model"
+        }
     }
 }
 
-tasks.named("preBuild").configure {
+tasks.named("preBuild") {
     dependsOn(prepareYuNetModel)
 }
 
@@ -52,7 +80,8 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "0.1.0"
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        testInstrumentationRunner =
+            "androidx.test.runner.AndroidJUnitRunner"
     }
 
     compileOptions {
@@ -60,15 +89,12 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    kotlinOptions {
-        jvmTarget = "17"
-    }
-
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
         }
+
         release {
             isMinifyEnabled = true
             proguardFiles(
@@ -83,13 +109,17 @@ android {
     }
 }
 
+kotlin {
+    compilerOptions {
+        jvmTarget.set(JvmTarget.JVM_17)
+    }
+}
+
 dependencies {
-    // CameraX: preview and full-resolution still capture.
     implementation("androidx.camera:camera-camera2:1.6.2")
     implementation("androidx.camera:camera-lifecycle:1.6.2")
     implementation("androidx.camera:camera-view:1.6.2")
 
-    // Two independent local detectors: bundled ML Kit + OpenCV YuNet ONNX.
     implementation("com.google.mlkit:face-detection:16.1.7")
     implementation("org.opencv:opencv:4.14.0")
 
