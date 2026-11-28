@@ -1,0 +1,12 @@
+.gradle/
+build/
+app/build/
+local.properties
+*.iml
+.idea/
+.DS_Store
+.externalNativeBuild/
+.cxx/
+
+# Downloaded, checksum-verified YuNet model (recreated automatically before preBuild)
+app/src/main/assets/yunet/*.onnx
