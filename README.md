@@ -92,7 +92,7 @@ Use only images of people who have consented to testing. The app's visual review
 - Google ML Kit bundled face detection 16.1.7
 - OpenCV Android 4.14.0
 - YuNet ONNX model from a pinned OpenCV Zoo revision (MIT; SHA-256 verified by Gradle)
-- AndroidX Core 1.19.1
+- AndroidX Core 1.17.0
 - AndroidX ExifInterface 1.4.2
 - Kotlin coroutines Android 1.10.2
 

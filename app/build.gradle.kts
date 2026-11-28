@@ -124,7 +124,7 @@ dependencies {
     implementation("org.opencv:opencv:4.14.0")
 
     implementation("androidx.activity:activity:1.13.0")
-    implementation("androidx.core:core-ktx:1.19.1")
+    implementation("androidx.core:core-ktx:1.17.0")
     implementation("androidx.exifinterface:exifinterface:1.4.2")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
 
